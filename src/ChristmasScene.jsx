@@ -171,6 +171,30 @@ function createGift(x, z, size, color, rotation) {
   return gift
 }
 
+function createSnowman() {
+  const g = new THREE.Group()
+  const snow = new THREE.MeshStandardMaterial({color:0xf1f8ff,roughness:.8})
+  const coal = new THREE.MeshStandardMaterial({color:0x20242a})
+  const red = new THREE.MeshStandardMaterial({color:0xa92032})
+  const wood = new THREE.MeshStandardMaterial({color:0x795137})
+  const orange = new THREE.MeshStandardMaterial({color:0xf18b32})
+  function add(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m}
+  for(const [r,y] of [[.43,.43],[.33,1.02],[.25,1.48]])add(new THREE.SphereGeometry(r,24,16),snow,0,y,0)
+  add(new THREE.CylinderGeometry(.34,.34,.055,32),coal,0,1.68,0)
+  add(new THREE.CylinderGeometry(.21,.24,.32,32),coal,0,1.85,0)
+  add(new THREE.CylinderGeometry(.245,.245,.075,32),red,0,1.74,0)
+  add(new THREE.TorusGeometry(.255,.065,10,32),red,0,1.26,0).rotation.x=Math.PI/2
+  add(new THREE.BoxGeometry(.14,.42,.055),red,.13,1.04,.29).rotation.z=.17
+  for(const x of [-.085,.085])add(new THREE.SphereGeometry(.032,12,8),coal,x,1.53,.232)
+  add(new THREE.ConeGeometry(.055,.23,16),orange,0,1.45,.34).rotation.x=Math.PI/2
+  for(let i=0;i<5;i++){const x=(i-2)*.038;add(new THREE.SphereGeometry(.014,8,6),coal,x,1.37+Math.abs(i-2)*.013,.225)}
+  for(const y of [.84,1.01,1.15])add(new THREE.SphereGeometry(.035,12,8),coal,0,y,.32)
+  function stick(a,b,r){const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b),d=w.clone().sub(v);const m=add(new THREE.CylinderGeometry(r*.65,r,d.length(),8),wood,...v.add(w).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
+  for(const s of [-1,1]){stick([s*.26,1.02,0],[s*.64,1.32,0],.035);stick([s*.56,1.25,0],[s*.63,1.49,0],.022);stick([s*.56,1.25,0],[s*.77,1.35,0],.02)}
+  g.position.set(2.18,FLOOR-.08,.65);g.scale.setScalar(.82);g.rotation.y=-.18
+  return g
+}
+
 function createGround(ratio, compact) {
   const color = colors([0x416e62, 0x6c9985, 0xb1ad7b, 0xffcb74])
   const particles = Array.from({ length: compact ? 780 : 1550 }, () => {
@@ -267,6 +291,14 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       createGift(2.03, 0.28, 0.47, 0x245c4a, 0.24),
       createGift(0.91, 1.42, 0.43, 0x986531, 0.39),
     )
+    const giftColors=[0x8d382a,0x19654e,0xb66e2a,0x385e83,0x74384e,0xc69b48]
+    for(let i=0;i<12;i++){
+      const a=Math.PI*(.12+i*.76/11), radius=1.55+(i%3)*.31
+      const gift=createGift(Math.cos(a)*radius,Math.sin(a)*radius-.45,.24+(i%4)*.075,giftColors[i%6],i*.73)
+      gifts.add(gift)
+    }
+    const snowman=createSnowman()
+    scene.add(snowman)
     const light = new THREE.DirectionalLight(0xffdfab, 2.35)
     light.position.set(-3, 6, 5)
     scene.add(tree, star, ground, gifts, light, new THREE.AmbientLight(0x9ec6b9, 2.05))
@@ -324,6 +356,8 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       const aspect = width / height
       const halfHeight = Math.max(3.85, 2.85 / aspect)
       axis = halfHeight * aspect
+      snowman.position.x = Math.min(2.28, axis - .55)
+      snowman.scale.setScalar(aspect < .85 ? .67 : .82)
       camera.left = -axis
       camera.right = axis
       camera.top = halfHeight
@@ -347,7 +381,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         if (!dragging) turning += delta * 0.115
         tree.rotation.y += (turning - tree.rotation.y) * 0.12
         tree.material.uniforms.clock.value = elapsed
-        gifts.children.forEach((gift,i)=>{gift.position.y=FLOOR+0.28+0.18*Math.sin(elapsed*1.5+i*1.7);gift.rotation.y+=delta*0.22})
+        gifts.children.forEach((gift,i)=>{gift.position.y=FLOOR-0.08+0.045*Math.sin(elapsed*1.5+i*1.7);gift.rotation.y+=delta*0.22})
       } else {
         tree.rotation.y = turning
         santa.root.visible = false
