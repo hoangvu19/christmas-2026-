@@ -292,9 +292,11 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       createGift(0.91, 1.42, 0.43, 0x986531, 0.39),
     )
     const giftColors=[0x8d382a,0x19654e,0xb66e2a,0x385e83,0x74384e,0xc69b48]
+    // Three staggered rows in front of the canopy, with smaller boxes nearest the viewer.
+    gifts.children.forEach((gift,i)=>{gift.position.x=-1.85+i*.74;gift.position.z=2.15})
     for(let i=0;i<12;i++){
-      const a=Math.PI*(.12+i*.76/11), radius=1.55+(i%3)*.31
-      const gift=createGift(Math.cos(a)*radius,Math.sin(a)*radius-.45,.24+(i%4)*.075,giftColors[i%6],i*.73)
+      const row=Math.floor(i/6), col=i%6
+      const gift=createGift(-1.85+col*.74+(row? .15:-.12),2.65+row*.48,.24+(i%4)*.055,giftColors[i%6],i*.73)
       gifts.add(gift)
     }
     const snowman=createSnowman()
@@ -357,6 +359,8 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       const halfHeight = Math.max(3.85, 2.85 / aspect)
       axis = halfHeight * aspect
       snowman.position.x = Math.min(2.28, axis - .55)
+      snowman.position.z = 1.75
+      gifts.children.forEach((gift,i)=>{const col=i%6;gift.position.x=(-1.85+col*.74+(i>=6?(i>=12?.15:-.12):0))*Math.min(1,(axis-.55)/2.1)})
       snowman.scale.setScalar(aspect < .85 ? .67 : .82)
       camera.left = -axis
       camera.right = axis
