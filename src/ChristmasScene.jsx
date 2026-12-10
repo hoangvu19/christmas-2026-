@@ -327,6 +327,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         if (!dragging) turning += delta * 0.115
         tree.rotation.y += (turning - tree.rotation.y) * 0.12
         tree.material.uniforms.clock.value = elapsed
+        gifts.children.forEach((gift,i)=>{gift.position.y=FLOOR+0.28+0.18*Math.sin(elapsed*1.5+i*1.7);gift.rotation.y+=delta*0.22})
       } else {
         tree.rotation.y = turning
       }
@@ -362,7 +363,11 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         (event.clientX - rect.left) / rect.width * 2 - 1,
         -(event.clientY - rect.top) / rect.height * 2 + 1,
       ), camera)
-      return ray.intersectObject(gifts, true).length > 0
+      const hit=ray.intersectObject(gifts,true)[0]
+      if(!hit)return -1
+      let object=hit.object
+      while(object.parent && object.parent!==gifts)object=object.parent
+      return gifts.children.indexOf(object)
     }
 
     function pointerDown(event) {
@@ -374,7 +379,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     function pointerMove(event) {
       if (!event.isPrimary) return
       if (!dragging) {
-        element.style.cursor = checkGift(event) ? 'pointer' : ''
+        element.style.cursor = checkGift(event) >= 0 ? 'pointer' : ''
         return
       }
       turning += (event.clientX - dragging.last) * 0.009
@@ -386,7 +391,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       if (!event.isPrimary) return
       if (event.type === 'pointerup' && dragging
         && Math.hypot(event.clientX - dragging.start, event.clientY - dragging.y) < 7
-        && checkGift(event)) giftAction.current()
+        && checkGift(event) >= 0) giftAction.current(checkGift(event))
       dragging = null
     }
 
