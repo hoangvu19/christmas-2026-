@@ -54,6 +54,7 @@ function createMusic() {
     async start() {
       await context.resume()
       if (context.state !== 'running') throw new Error('Audio requires interaction')
+      clearInterval(timer)
       next = Math.max(next, context.currentTime + 0.05)
       schedule()
       timer = window.setInterval(schedule, 100)
@@ -78,7 +79,8 @@ export function useChristmasMusic() {
   useEffect(() => () => music.current?.dispose(), [])
 
   async function toggle() {
-    if (changing.current || unavailable) return
+    if (unavailable) return
+    if (changing.current) { if (!playing) void music.current?.start().catch(()=>{}); return }
     changing.current = true
     try {
       music.current ??= createMusic()
