@@ -277,3 +277,13 @@ a { color: inherit; text-decoration: none; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
   .poster-fireworks i { animation-name: none; }
 }
+
+/* Winter editorial refinement */
+.control-icon { border-radius: 50%; background: transparent; border-color: #d9c49b55; color: #f0d6a1; }
+.control-icon svg, .primary-button svg, .music-button svg { stroke-width: 1.45; }
+.experience { background: #0a1b18bd; border-radius: 5px; }
+.experience-button { border-radius: 4px; }
+.primary-button { border-radius: 4px; background: linear-gradient(120deg,#ffe7b4,#cda15c); }
+.hero h1 { text-shadow: 0 3px 45px #020c09c0; }
+.hero h1 em { color: #f8d99c; }
+.scene-caption { letter-spacing: .32em; }
