@@ -23,7 +23,25 @@ export function createSanta3D(compact){
  }
  const rope=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-1.3,.53,.23),new T.Vector3(-.5,.55,.2),new T.Vector3(1.9,.65,.2)]),new T.LineBasicMaterial({color:gold}));rig.add(rope)
  const count=compact?45:85, pos=new Float32Array(count*3), geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));const trail=new T.Points(geo,new T.PointsMaterial({color:0xffe5ad,size:.045,transparent:true,opacity:.7,depthWrite:false}));trail.frustumCulled=false;root.add(trail)
- function point(t,axis){const a=t*.23;return [Math.sin(a)*(axis+2),1.45+1.25*Math.cos(a*2)+.24*Math.sin(a*3),-5.5+1.3*Math.cos(a)]}
- function update(t,axis){const p=point(t,axis),n=point(t+.04,axis);rig.position.set(...p);const dir=n[0]>=p[0]?1:-1;rig.rotation.y=dir===1?0:Math.PI;rig.rotation.z=Math.atan2(n[1]-p[1],Math.abs(n[0]-p[0]))*.45*dir;rig.scale.setScalar(.27+.045*Math.cos(t*.23));legs.forEach(({leg,phase})=>leg.rotation.z=Math.sin(t*12+phase)*.55);for(let i=0;i<count;i++){const q=point(t-i*.028,axis);pos.set([q[0]-dir*.65,q[1]+Math.sin(i*4+t)*.12-i*.003,q[2]+Math.cos(i*3)*.15],i*3)}geo.attributes.position.needsUpdate=true}
+ function point(t,axis){
+ const a=t*.20, x=Math.cos(a), s=Math.sin(a)
+ return [x*(axis+3.2), .65+1.12*s+.42*Math.sin(2*a)+.18*Math.cos(3*a), -3.8+.65*s]
+ }
+ function pose(t,axis){
+ const p=point(t,axis), n=point(t+.015,axis), dx=n[0]-p[0],dy=n[1]-p[1],dz=n[2]-p[2]
+ const yaw=Math.atan2(-dz,dx), pitch=Math.atan2(dy,Math.hypot(dx,dz))*.65
+ const scale=.46+.055*Math.sin(t*.20)
+ return {p,yaw,pitch,scale}
+ }
+ function update(t,axis){
+ const {p,yaw,pitch,scale}=pose(t,axis)
+ rig.position.set(...p);rig.rotation.set(0,yaw,0,'YXZ');rig.rotateZ(pitch);rig.scale.setScalar(scale)
+ legs.forEach(({leg,phase})=>leg.rotation.z=Math.sin(t*12+phase)*.55)
+ for(let i=0;i<count;i++){
+ const q=pose(t-i*.025,axis), offset=new T.Vector3(-2.8*q.scale,0,0).applyAxisAngle(new T.Vector3(0,1,0),q.yaw)
+ pos.set([q.p[0]+offset.x,q.p[1]+Math.sin(i*4+t)*.11-i*.003,q.p[2]+offset.z+Math.cos(i*3)*.12],i*3)
+ }
+ geo.attributes.position.needsUpdate=true
+ }
  return {root,update}
 }
