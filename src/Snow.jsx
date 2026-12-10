@@ -17,13 +17,13 @@ export function Snow({ active }) {
       canvas.width = width * scale
       canvas.height = height * scale
       context.setTransform(scale, 0, 0, scale, 0, 0)
-      const count = width < 600 ? 52 : 96
+      const count = width < 600 ? 160 : 340
       flakes = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        size: 0.45 + Math.random() ** 2 * 2.4,
-        speed: 9 + Math.random() * 27,
-        opacity: 0.18 + Math.random() * 0.52,
+        size: 0.5 + Math.random() ** 2 * 3.4,
+        speed: 10 + Math.random() * 48,
+        opacity: 0.22 + Math.random() * 0.68,
         sway: Math.random() * 12,
       }))
     }
