@@ -292,12 +292,13 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       createGift(0.91, 1.42, 0.43, 0x986531, 0.39),
     )
     const giftColors=[0x8d382a,0x19654e,0xb66e2a,0x385e83,0x74384e,0xc69b48]
-    // Three staggered rows in front of the canopy, with smaller boxes nearest the viewer.
-    gifts.children.forEach((gift,i)=>{gift.position.x=-1.85+i*.74;gift.position.z=2.15})
-    for(let i=0;i<12;i++){
-      const row=Math.floor(i/6), col=i%6
-      const gift=createGift(-1.85+col*.74+(row? .15:-.12),2.65+row*.48,.24+(i%4)*.055,giftColors[i%6],i*.73)
-      gifts.add(gift)
+    const layout=[[-1.85,.65],[-1.22,.55],[-.57,.62],[.12,.52],[.83,.62],[1.5,.55],
+      [-2.02,1.65],[-1.36,1.75],[-.68,1.62],[.02,1.8],[.72,1.65],[1.39,1.8],
+      [-1.8,2.75],[-1.1,2.9],[-.42,2.75],[.28,2.9],[.98,2.75],[1.68,2.9]]
+    gifts.children.forEach((gift,i)=>{gift.position.x=layout[i][0];gift.position.z=layout[i][1];gift.scale.setScalar(.85)})
+    for(let i=6;i<18;i++){
+      const [x,z]=layout[i]
+      gifts.add(createGift(x,z,.32+(i%3)*.065,giftColors[i%6],i*.43))
     }
     const snowman=createSnowman()
     scene.add(snowman)
@@ -310,7 +311,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     const canopyMask = new THREE.Group()
     const maskMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true })
     for (let i = 0; i < 11; i++) {
-      const h = TREE_HEIGHT / 11
+      const h = (TREE_HEIGHT - .25) / 11
       const radius = 2.02 * Math.pow(1 - i / 11, 1.12)
       const tier = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.52, radius, h + 0.035, 48), maskMaterial)
       tier.position.y = FLOOR + 0.26 + i * h + h / 2
@@ -319,8 +320,23 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     }
     // Render the luminous tree without depth testing against its own invisible mask.
     tree.material.depthTest = false
-    tree.renderOrder = 10
+    tree.renderOrder = 0
+    tree.material.depthTest = true
     scene.add(canopyMask)
+    const distantLayer = 1
+    santa.root.traverse(node => node.layers.set(distantLayer))
+    canopyMask.traverse(node => node.layers.set(distantLayer))
+    light.layers.enable(distantLayer)
+    scene.children.filter(node => node.isLight).forEach(node => node.layers.enable(distantLayer))
+    renderer.autoClear = false
+    function renderScene(){
+      renderer.clear(true,true,true)
+      camera.layers.set(distantLayer)
+      renderer.render(scene,camera)
+      renderer.clearDepth()
+      camera.layers.set(0)
+      renderer.render(scene,camera)
+    }
     const bursts = []
     let frame
     let previous = 0
@@ -358,9 +374,9 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       const aspect = width / height
       const halfHeight = Math.max(3.85, 2.85 / aspect)
       axis = halfHeight * aspect
-      snowman.position.x = Math.min(2.28, axis - .55)
-      snowman.position.z = 1.75
-      gifts.children.forEach((gift,i)=>{const col=i%6;gift.position.x=(-1.85+col*.74+(i>=6?(i>=12?.15:-.12):0))*Math.min(1,(axis-.55)/2.1)})
+      snowman.position.x = Math.min(2.65, axis - .55)
+      snowman.position.z = .95
+      gifts.children.forEach((gift,i)=>{gift.position.x=layout[i][0]*Math.min(1,(axis-.5)/2.6)})
       snowman.scale.setScalar(aspect < .85 ? .67 : .82)
       camera.left = -axis
       camera.right = axis
@@ -370,7 +386,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       camera.far = 50
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
-      renderer.render(scene, camera)
+      renderScene()
     }
 
     function draw(timestamp) {
@@ -385,7 +401,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         if (!dragging) turning += delta * 0.115
         tree.rotation.y += (turning - tree.rotation.y) * 0.12
         tree.material.uniforms.clock.value = elapsed
-        gifts.children.forEach((gift,i)=>{gift.position.y=FLOOR-0.08+0.045*Math.sin(elapsed*1.5+i*1.7);gift.rotation.y+=delta*0.22})
+        gifts.children.forEach((gift,i)=>{gift.position.y=FLOOR-0.08+0.045*Math.sin(elapsed*1.5+i*1.7);gift.rotation.y+=delta*0.025})
       } else {
         tree.rotation.y = turning
         santa.root.visible = false
@@ -410,7 +426,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         })
         position.needsUpdate = true
       }
-      renderer.render(scene, camera)
+      renderScene()
       if (!motion.matches || bursts.length) requestFrame()
       else previous = 0
     }
