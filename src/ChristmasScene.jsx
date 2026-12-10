@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { createSanta3D } from './Santa3D'
 
 const TAU = 2 * Math.PI
 const FLOOR = -2.85
@@ -269,6 +270,8 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     const light = new THREE.DirectionalLight(0xffdfab, 2.35)
     light.position.set(-3, 6, 5)
     scene.add(tree, star, ground, gifts, light, new THREE.AmbientLight(0x9ec6b9, 2.05))
+    const santa = createSanta3D(compact)
+    scene.add(santa.root)
     const bursts = []
     let frame
     let previous = 0
@@ -324,12 +327,15 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       previous = timestamp
       if (!motion.matches) {
         elapsed += delta
+        santa.root.visible = true
+        santa.update(elapsed, axis)
         if (!dragging) turning += delta * 0.115
         tree.rotation.y += (turning - tree.rotation.y) * 0.12
         tree.material.uniforms.clock.value = elapsed
         gifts.children.forEach((gift,i)=>{gift.position.y=FLOOR+0.28+0.18*Math.sin(elapsed*1.5+i*1.7);gift.rotation.y+=delta*0.22})
       } else {
         tree.rotation.y = turning
+        santa.root.visible = false
       }
       for (let index = bursts.length - 1; index >= 0; index--) {
         const burst = bursts[index]
