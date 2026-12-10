@@ -1,5 +1,7 @@
 # Merry Christmas 2026
 
+Được xây dựng bởi Hoàng Vũ với sự hỗ trợ của ChatGPT và OpenAI Codex.
+
 Trải nghiệm Giáng Sinh tương tác bằng React, Vite và Three.js. Cây thông có hơn 12.000 hạt ánh sáng trên desktop và hơn 6.000 hạt trên thiết bị di động. Kéo để xoay cây, chạm vào hộp quà để đọc lời chúc hoặc chọn nút pháo hoa để thắp sáng bầu trời.
 
 Website dùng font và ảnh cục bộ. Web Audio phát giai điệu truyền thống “We Wish You a Merry Christmas” sau khi người xem bật nhạc. Cây thông có ảnh dự phòng khi WebGL 2 không khả dụng và trang hỗ trợ tùy chọn giảm chuyển động của thiết bị. Website không cần API, biến môi trường hay dịch vụ tính phí.
