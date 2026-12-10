@@ -15,8 +15,11 @@ function createMusic() {
   const Audio = window.AudioContext || window.webkitAudioContext
   const context = new Audio()
   const output = context.createGain()
-  output.gain.value = 0.22
-  output.connect(context.destination)
+  output.gain.value = 0.48
+  const limiter = context.createDynamicsCompressor()
+  limiter.threshold.value = -12
+  limiter.ratio.value = 5
+  output.connect(limiter).connect(context.destination)
   let timer
   let index = 0
   let next = 0
