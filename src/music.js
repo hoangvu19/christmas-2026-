@@ -53,6 +53,7 @@ function createMusic() {
   return {
     async start() {
       await context.resume()
+      if (context.state !== 'running') throw new Error('Audio requires interaction')
       next = Math.max(next, context.currentTime + 0.05)
       schedule()
       timer = window.setInterval(schedule, 100)
@@ -84,7 +85,6 @@ export function useChristmasMusic() {
       await (playing ? music.current.pause() : music.current.start())
       setPlaying(!playing)
     } catch {
-      setUnavailable(true)
       setPlaying(false)
     } finally {
       changing.current = false
