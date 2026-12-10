@@ -34,6 +34,3 @@ npm run preview
 
 Import repository `hoangvu19/christmas-2026-` bằng Git Integration của Vercel. Chọn nhánh `main` làm Production Branch và giữ Root Directory ở thư mục gốc. `vercel.json` dùng preset Vite, cài bằng `npm ci`, chạy `npm run build` và xuất bản từ `dist`.
 
-## Tác giả
-
-Phạm Đức Hoàng Vũ — Dự án cá nhân, 2026.
