@@ -31,16 +31,18 @@ export function createSanta3D(compact){
  {duration:10,y:u=>-1.1+3.0*u*u,z:u=>-3.8,scale:u=>.46},
  {duration:12,y:u=>2.1-3.1*u*u,z:u=>-4.1,scale:u=>.44},
  {duration:14,y:u=>1.25+.85*Math.sin(Math.PI*u)-.35*Math.sin(2*Math.PI*u),z:u=>-4.8,scale:u=>.40},
- {duration:17,y:u=>-1.55+.38*Math.sin(Math.PI*u),z:u=>-12,scale:u=>.19},
- {duration:16,y:u=>-1.4+2.7*u*u,z:u=>-12+8*u,scale:u=>.19+.27*u}
+ {duration:17,y:u=>-2.05+.42*Math.sin(Math.PI*u),z:u=>-10,scale:u=>.19},
+ {duration:16,y:u=>-2.05+3.3*u*u,z:u=>-10+6*u,scale:u=>.19+.27*u}
  ]
+ // Orthographic projection needs explicit distance scaling and atmospheric haze.
+ const haze=new T.Color(0x426e70), originals=new Map([...mats.values()].map(m=>[m,m.color.clone()]))
  const cycle=routes.reduce((sum,r)=>sum+r.duration,0)
  function point(t,axis){
  let time=((t%cycle)+cycle)%cycle, index=0
  while(index<routes.length-1 && time>=routes[index].duration){time-=routes[index].duration;index++}
  const route=routes[index],u=time/route.duration,dir=index%2===0?1:-1
  const edge=axis+3.5
- return {p:[dir*(2*u-1)*edge,route.y(u),route.z(u)],scale:route.scale(u),index,u,dir}
+ return {p:[dir*(2*u-1)*edge,route.y(u),route.z(u)],scale:route.scale(u)*(.68+.13*Math.sin(Math.PI*u)),index,u,dir}
  }
  function pose(t,axis){
  const q=point(t,axis),n=point(t+.012,axis)
@@ -52,8 +54,10 @@ export function createSanta3D(compact){
  function update(t,axis){
  const q=pose(t,axis)
  rig.position.set(...q.p);rig.rotation.set(0,q.yaw,0,'YXZ');rig.rotateZ(q.pitch);rig.scale.setScalar(q.scale)
+ const distance=T.MathUtils.clamp((-q.p[2]-3)/10,0,1)
+ originals.forEach((base,m)=>m.color.copy(base).lerp(haze,.12+distance*.52))
  legs.forEach(({leg,phase})=>leg.rotation.z=Math.sin(t*12+phase)*.55)
- trail.material.opacity=.7*Math.min(1,q.scale/.42)
+ trail.material.opacity=.65*Math.min(1,q.scale/.42)*(1-distance*.55)
  trail.material.size=.045*Math.min(1,q.scale/.42)
  for(let i=0;i<count;i++){
  const old=pose(t-i*.025,axis)
