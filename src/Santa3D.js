@@ -23,23 +23,43 @@ export function createSanta3D(compact){
  }
  const rope=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-1.3,.53,.23),new T.Vector3(-.5,.55,.2),new T.Vector3(1.9,.65,.2)]),new T.LineBasicMaterial({color:gold}));rig.add(rope)
  const count=compact?45:85, pos=new Float32Array(count*3), geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));const trail=new T.Points(geo,new T.PointsMaterial({color:0xffe5ad,size:.045,transparent:true,opacity:.7,depthWrite:false}));trail.frustumCulled=false;root.add(trail)
+ // Eight distinct passes, joined beyond the visible edges.
+ const routes=[
+ {duration:11,y:u=>.1+2.05*4*u*(1-u),z:u=>-3.8,scale:u=>.46},
+ {duration:13,y:u=>-.55-.65*Math.sin(Math.PI*u)+.45*u,z:u=>-4.2,scale:u=>.43},
+ {duration:12,y:u=>.6+.85*Math.sin(2*Math.PI*u),z:u=>-4.5+.4*Math.sin(Math.PI*u),scale:u=>.42},
+ {duration:10,y:u=>-1.1+3.0*u*u,z:u=>-3.8,scale:u=>.46},
+ {duration:12,y:u=>2.1-3.1*u*u,z:u=>-4.1,scale:u=>.44},
+ {duration:14,y:u=>1.25+.85*Math.sin(Math.PI*u)-.35*Math.sin(2*Math.PI*u),z:u=>-4.8,scale:u=>.40},
+ {duration:17,y:u=>-1.55+.38*Math.sin(Math.PI*u),z:u=>-12,scale:u=>.19},
+ {duration:16,y:u=>-1.4+2.7*u*u,z:u=>-12+8*u,scale:u=>.19+.27*u}
+ ]
+ const cycle=routes.reduce((sum,r)=>sum+r.duration,0)
  function point(t,axis){
- const a=t*.20, x=Math.cos(a), s=Math.sin(a)
- return [x*(axis+3.2), .65+1.12*s+.42*Math.sin(2*a)+.18*Math.cos(3*a), -3.8+.65*s]
+ let time=((t%cycle)+cycle)%cycle, index=0
+ while(index<routes.length-1 && time>=routes[index].duration){time-=routes[index].duration;index++}
+ const route=routes[index],u=time/route.duration,dir=index%2===0?1:-1
+ const edge=axis+3.5
+ return {p:[dir*(2*u-1)*edge,route.y(u),route.z(u)],scale:route.scale(u),index,u,dir}
  }
  function pose(t,axis){
- const p=point(t,axis), n=point(t+.015,axis), dx=n[0]-p[0],dy=n[1]-p[1],dz=n[2]-p[2]
- const yaw=Math.atan2(-dz,dx), pitch=Math.atan2(dy,Math.hypot(dx,dz))*.65
- const scale=.46+.055*Math.sin(t*.20)
- return {p,yaw,pitch,scale}
+ const q=point(t,axis),n=point(t+.012,axis)
+ const same=q.index===n.index
+ const dx=same?n.p[0]-q.p[0]:q.dir*.01,dy=same?n.p[1]-q.p[1]:0,dz=same?n.p[2]-q.p[2]:0
+ return {...q,yaw:Math.atan2(-dz,dx),pitch:Math.atan2(dy,Math.hypot(dx,dz))*.65}
  }
+ const offset=new T.Vector3(), up=new T.Vector3(0,1,0)
  function update(t,axis){
- const {p,yaw,pitch,scale}=pose(t,axis)
- rig.position.set(...p);rig.rotation.set(0,yaw,0,'YXZ');rig.rotateZ(pitch);rig.scale.setScalar(scale)
+ const q=pose(t,axis)
+ rig.position.set(...q.p);rig.rotation.set(0,q.yaw,0,'YXZ');rig.rotateZ(q.pitch);rig.scale.setScalar(q.scale)
  legs.forEach(({leg,phase})=>leg.rotation.z=Math.sin(t*12+phase)*.55)
+ trail.material.opacity=.7*Math.min(1,q.scale/.42)
+ trail.material.size=.045*Math.min(1,q.scale/.42)
  for(let i=0;i<count;i++){
- const q=pose(t-i*.025,axis), offset=new T.Vector3(-2.8*q.scale,0,0).applyAxisAngle(new T.Vector3(0,1,0),q.yaw)
- pos.set([q.p[0]+offset.x,q.p[1]+Math.sin(i*4+t)*.11-i*.003,q.p[2]+offset.z+Math.cos(i*3)*.12],i*3)
+ const old=pose(t-i*.025,axis)
+ if(old.index!==q.index){pos.set([10000,10000,10000],i*3);continue}
+ offset.set(-2.8*old.scale,0,0).applyAxisAngle(up,old.yaw)
+ pos.set([old.p[0]+offset.x,old.p[1]+Math.sin(i*4+t)*.11-i*.003,old.p[2]+offset.z+Math.cos(i*3)*.12],i*3)
  }
  geo.attributes.position.needsUpdate=true
  }
