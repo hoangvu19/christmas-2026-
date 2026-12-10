@@ -1,0 +1,18 @@
+.envelope-dialog{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;width:min(88vw,460px)!important;max-height:90dvh;color:#f6dfad}
+.envelope-stage{position:relative;display:grid;place-items:center;min-height:min(70dvh,520px);perspective:1100px}
+.envelope-trigger{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100%;aspect-ratio:1.55;background:none;border:0;padding:0;cursor:pointer;perspective:900px;isolation:isolate}
+.envelope-back,.envelope-front,.envelope-flap{position:absolute;inset:0;border-radius:5px}
+.envelope-back{background:linear-gradient(135deg,#681b29,#310910);border:1px solid #c5a36b;box-shadow:0 20px 55px #0009}
+.envelope-front{background:linear-gradient(145deg,#8c2938,#450c18);clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%);z-index:2;border:1px solid #c5a36b}
+.envelope-flap{background:linear-gradient(155deg,#a3454e,#5a1423);clip-path:polygon(0 0,100% 0,50% 60%);transform-origin:top;transition:transform .75s ease;z-index:3}
+.wax-seal{position:absolute;z-index:4;top:51%;left:50%;transform:translate(-50%,-50%);width:62px;height:62px;display:grid;place-items:center;border-radius:48%;background:radial-gradient(circle,#e1bc79,#8c582e);border:3px double #f4d9a2;color:#54291c;font-size:30px;box-shadow:0 4px 12px #0007;transition:opacity .3s}
+.envelope-hint{position:absolute;top:110%;left:0;width:100%;color:#f2d6a2;letter-spacing:.15em;font-size:13px;transition:opacity .3s}
+.envelope-stage .wish-content{position:relative;z-index:5;width:100%;box-sizing:border-box;background:linear-gradient(135deg,#fff4df,#ead8b6);color:#513a2c;border:1px solid #c5a36b;border-radius:5px;box-shadow:0 12px 40px #0007;opacity:0;visibility:hidden;transform:translateY(65px) scale(.78);transition:transform .85s ease,opacity .5s,visibility 0s .85s;max-height:78dvh;overflow:auto}
+.is-open .envelope-flap{transform:rotateX(180deg)}
+.is-open .wax-seal,.is-open .envelope-hint{opacity:0}
+.is-open .envelope-trigger{pointer-events:none;animation:envelope-exit .6s 1s both}
+.is-open .wish-content{visibility:visible;opacity:1;transform:translateY(0) scale(1);transition:transform .85s .65s cubic-bezier(.2,.75,.2,1),opacity .5s .65s,visibility 0s .65s}
+.envelope-dismiss{position:absolute;top:4%;right:0;background:#40141d;border:1px solid #b18b58;color:#f6dfad;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;z-index:6}
+.is-open .envelope-dismiss{display:none}
+@keyframes envelope-exit{to{opacity:0;transform:translate(-50%,10%) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.envelope-stage *{animation-duration:.01s!important;transition-duration:.01s!important;transition-delay:0s!important;animation-delay:0s!important}}
