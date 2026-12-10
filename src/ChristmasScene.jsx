@@ -272,6 +272,21 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     scene.add(tree, star, ground, gifts, light, new THREE.AmbientLight(0x9ec6b9, 2.05))
     const santa = createSanta3D(compact)
     scene.add(santa.root)
+    // Invisible depth-only canopy: hides distant objects without changing tree colors.
+    const canopyMask = new THREE.Group()
+    const maskMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true })
+    for (let i = 0; i < 11; i++) {
+      const h = TREE_HEIGHT / 11
+      const radius = 2.02 * Math.pow(1 - i / 11, 1.12)
+      const tier = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.52, radius, h + 0.035, 48), maskMaterial)
+      tier.position.y = FLOOR + 0.26 + i * h + h / 2
+      tier.renderOrder = -10
+      canopyMask.add(tier)
+    }
+    // Render the luminous tree without depth testing against its own invisible mask.
+    tree.material.depthTest = false
+    tree.renderOrder = 10
+    scene.add(canopyMask)
     const bursts = []
     let frame
     let previous = 0
