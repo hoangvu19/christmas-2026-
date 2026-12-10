@@ -287,3 +287,19 @@ a { color: inherit; text-decoration: none; }
 .hero h1 { text-shadow: 0 3px 45px #020c09c0; }
 .hero h1 em { color: #f8d99c; }
 .scene-caption { letter-spacing: .32em; }
+
+.festive-card .hero { min-height:100svh; }
+.festive-card .hero-copy { padding: 0; }
+.festive-card .hero-art { min-height: 420px; }
+.paper-letter { color:#513b2a;background:#f8edda;border:1px solid #c6a16c;border-radius:4px; }
+.paper-letter .wish-content { background:repeating-linear-gradient(0deg,transparent 0 27px,#b99a6310 28px),#f8edda;padding:48px 32px;animation:letter-open .45s ease-out; }
+.paper-letter .eyebrow,.paper-letter .wish-text { color:#654c37; }
+.letter-seal { margin:auto;width:48px;height:48px;border-radius:50%;background:#8b292b;color:#f4d99e;display:grid;place-items:center;box-shadow:0 2px 5px #0004;font-size:24px; }
+.letter-signature { font:italic 23px var(--serif);color:#8b292b; }
+@keyframes letter-open { from {opacity:0;transform:translateY(18px) scale(.96)} to {opacity:1;transform:none} }
+.fallback-gifts {position:absolute;bottom:12%;left:8%;right:8%;display:flex;justify-content:space-around;gap:8px;}
+.mini-present {position:relative;width:36px;height:32px;border:1px solid #e9c27e;background:linear-gradient(90deg,#8c3034 42%,#e5bc72 42% 58%,#8c3034 58%);box-shadow:0 8px 14px #0005;animation:float-gift 2.8s ease-in-out infinite;animation-delay:var(--delay);}
+.mini-present span {position:absolute;left:-3px;right:-3px;top:-5px;height:9px;background:#c58e4d;border:1px solid #f1d6a1;}
+@keyframes float-gift {50%{transform:translateY(-13px) rotate(5deg)}}
+@media(max-width:720px){.festive-card .hero{justify-content:center;min-height:100svh;padding:30px 0}.festive-card .hero-art{min-height:340px;width:100%;}.festive-card .hero-copy{padding:0}}
+@media(prefers-reduced-motion:reduce){.mini-present,.paper-letter .wish-content{animation:none}}
