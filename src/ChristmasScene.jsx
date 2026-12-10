@@ -292,13 +292,11 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       createGift(0.91, 1.42, 0.43, 0x986531, 0.39),
     )
     const giftColors=[0x8d382a,0x19654e,0xb66e2a,0x385e83,0x74384e,0xc69b48]
-    const layout=[[-1.85,.65],[-1.22,.55],[-.57,.62],[.12,.52],[.83,.62],[1.5,.55],
-      [-2.02,1.65],[-1.36,1.75],[-.68,1.62],[.02,1.8],[.72,1.65],[1.39,1.8],
-      [-1.8,2.75],[-1.1,2.9],[-.42,2.75],[.28,2.9],[.98,2.75],[1.68,2.9]]
-    gifts.children.forEach((gift,i)=>{gift.position.x=layout[i][0];gift.position.z=layout[i][1];gift.scale.setScalar(.85)})
-    for(let i=6;i<18;i++){
+    const layout=[[-1.68,.82],[-2.13,.27],[-1.11,1.16],[1.57,.73],[2.03,.28],[.91,1.42],[-2.35,1.85],[-1.65,2.65],[-.65,3.15],[.55,2.85],[1.65,2.35],[2.38,1.65]]
+    gifts.children.forEach((gift,i)=>{gift.position.x=layout[i][0];gift.position.z=layout[i][1]})
+    for(let i=6;i<layout.length;i++){
       const [x,z]=layout[i]
-      gifts.add(createGift(x,z,.32+(i%3)*.065,giftColors[i%6],i*.43))
+      gifts.add(createGift(x,z,.28+(i%3)*.075,giftColors[i%6],i*.43))
     }
     const snowman=createSnowman()
     scene.add(snowman)
@@ -401,7 +399,10 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         if (!dragging) turning += delta * 0.115
         tree.rotation.y += (turning - tree.rotation.y) * 0.12
         tree.material.uniforms.clock.value = elapsed
-        gifts.children.forEach((gift,i)=>{gift.position.y=FLOOR-0.08+0.045*Math.sin(elapsed*1.5+i*1.7);gift.rotation.y+=delta*0.025})
+        gifts.children.forEach((gift,i)=>{
+          gift.position.y=FLOOR+.06+(i<6?.18:.07)+Math.sin(elapsed*(.85+i%3*.17)+i*1.7)*(i<6?.13:.065)
+          gift.rotation.y+=delta*(i%2?-.09:.09)
+        })
       } else {
         tree.rotation.y = turning
         santa.root.visible = false
