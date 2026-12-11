@@ -341,23 +341,39 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     const masks = canopyMask.children.map(mesh => ({mesh, original:mesh.geometry.attributes.position.array.slice()}))
     tree.frustumCulled = false
     masks.forEach(({mesh})=>mesh.frustumCulled=false)
+    // Arc-length preserving 3D bending: rotate each cross section along a curved spine.
+    const spineLength=STAR_Y-FLOOR
+    const bendAxis=new THREE.Vector3(), tangent=new THREE.Vector3(), center=new THREE.Vector3(), point=new THREE.Vector3(), q=new THREE.Quaternion()
+    const up=new THREE.Vector3(0,1,0)
     function deform(){
-      const attr=tree.geometry.attributes.position, a=attr.array
+      const angle=Math.min(1.65,Math.hypot(bend.x,bend.y)*.53)
+      const dx=bend.x, dz=-bend.y*.95
+      const length=Math.hypot(dx,dz)
+      bendAxis.set(length?dz/length:0,0,length?-dx/length:1)
+      const yaw=tree.rotation.y, cos=Math.cos(yaw), sin=Math.sin(yaw)
+      function transform(x,y,z){
+        const h=THREE.MathUtils.clamp((y-FLOOR)/spineLength,0,1)
+        const a=angle*h
+        q.setFromAxisAngle(bendAxis,a)
+        tangent.copy(up).applyQuaternion(q)
+        const lateral=angle>1e-5?spineLength*(1-Math.cos(a))/angle:0
+        center.set(length?dx/length*lateral:0,FLOOR+(angle>1e-5?spineLength*Math.sin(a)/angle:spineLength*h),length?dz/length*lateral:0)
+        return point.set(x,y-FLOOR-h*spineLength,z).applyQuaternion(q).add(center)
+      }
+      const attr=tree.geometry.attributes.position,a=attr.array
       for(let i=0;i<a.length;i+=3){
-        const h=THREE.MathUtils.clamp((originalTree[i+1]-FLOOR)/(STAR_Y-FLOOR),0,1), w=h*h
-        a[i]=originalTree[i]+bend.x*w*Math.cos(tree.rotation.y)
-        a[i+1]=originalTree[i+1]+bend.y*w
-        a[i+2]=originalTree[i+2]+bend.x*w*Math.sin(tree.rotation.y)
+        const x=originalTree[i],z=originalTree[i+2]
+        const p=transform(x*cos+z*sin,originalTree[i+1],-x*sin+z*cos)
+        a[i]=p.x*cos-p.z*sin;a[i+1]=p.y;a[i+2]=p.x*sin+p.z*cos
       }
       attr.needsUpdate=true
-      star.position.set(bend.x,STAR_Y+bend.y,0)
-      star.rotation.z=-bend.x*.23
+      star.position.copy(transform(0,STAR_Y,0))
+      star.quaternion.copy(q)
       for(const {mesh,original} of masks){
         const p=mesh.geometry.attributes.position
         for(let i=0;i<original.length;i+=3){
-          const h=THREE.MathUtils.clamp((original[i+1]+mesh.position.y-FLOOR)/(STAR_Y-FLOOR),0,1),w=h*h
-          p.array[i]=original[i]+bend.x*w
-          p.array[i+1]=original[i+1]+bend.y*w
+          const v=transform(original[i],original[i+1]+mesh.position.y,original[i+2])
+          p.array[i]=v.x;p.array[i+1]=v.y-mesh.position.y;p.array[i+2]=v.z
         }
         p.needsUpdate=true
       }
@@ -433,7 +449,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         elapsed += delta
         santa.root.visible = true
         santa.update(elapsed, axis)
-        if (!dragging) turning += delta * 0.115
+        if (!dragging || dragging.onTree && dragging.mode !== 'rotate') turning += delta * 0.115
         tree.rotation.y += (turning - tree.rotation.y) * 0.12
         tree.material.uniforms.clock.value = elapsed
         gifts.children.forEach((gift,i)=>{
@@ -490,7 +506,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       const projected=new THREE.Vector3()
       for(let i=0;i<=16;i++){
         const h=i/16,w=h*h
-        projected.set(bend.x*w,FLOOR+(STAR_Y-FLOOR)*h+bend.y*w,0).project(camera)
+        projected.set(star.position.x*w,FLOOR+(STAR_Y-FLOOR)*h+(star.position.y-STAR_Y)*w,star.position.z*w).project(camera)
         const radius=(2.1*Math.pow(1-h,1.12)+.24)/axis
         if(Math.abs(x-projected.x)<radius && Math.abs(y-projected.y)<.14)return true
       }
@@ -500,7 +516,9 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     function pointerDown(event) {
       if (event.button !== 0 || !event.isPrimary) return
       const gift=checkGift(event), onTree=gift<0 && treeHit(event)
-      dragging = { start: event.clientX, last: event.clientX, y: event.clientY, onTree, gift }
+      const rect=element.getBoundingClientRect(), tip=star.position.clone().project(camera)
+      const nearTip=Math.abs((event.clientX-rect.left)/rect.width*2-1-tip.x)<.28 && Math.abs(1-(event.clientY-rect.top)/rect.height*2-tip.y)<.25
+      dragging = { start: event.clientX, last: event.clientX, y: event.clientY, onTree, gift, mode:nearTip?'bend':null }
       if(onTree && !motion.matches){velocity.x+=(event.clientX<element.getBoundingClientRect().left+element.clientWidth/2?1:-1)*2.2;requestFrame()}
       element.setPointerCapture(event.pointerId)
     }
@@ -511,9 +529,11 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         element.style.cursor = checkGift(event) >= 0 ? 'pointer' : treeHit(event)?'grab':''
         return
       }
-      if(dragging.onTree){
+      if(dragging.onTree && !dragging.mode && Math.hypot(event.clientX-dragging.start,event.clientY-dragging.y)>8) dragging.mode=Math.abs(event.clientX-dragging.start)>Math.abs(event.clientY-dragging.y)*1.25?'rotate':'bend'
+      if(dragging.onTree && dragging.mode==='rotate') turning+=(event.clientX-dragging.last)*.012
+      else if(dragging.onTree && dragging.mode==='bend'){
         const units=2*axis/Math.max(1,element.clientWidth)
-        target.set(THREE.MathUtils.clamp((event.clientX-dragging.start)*units,-2.2,2.2),THREE.MathUtils.clamp(-(event.clientY-dragging.y)*units,-2.1,.35))
+        target.set(THREE.MathUtils.clamp((event.clientX-dragging.start)*units,-2.2,2.2),THREE.MathUtils.clamp(-(event.clientY-dragging.y)*units,-2.8,.8))
         element.style.cursor='grabbing'
       }else if(dragging.gift<0) turning += (event.clientX - dragging.last) * 0.009
       dragging.last = event.clientX
