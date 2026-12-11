@@ -335,6 +335,43 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       camera.layers.set(0)
       renderer.render(scene,camera)
     }
+    // Bend the particle canopy and its depth-only counterpart with the same displacement.
+    const bend = new THREE.Vector2(), velocity = new THREE.Vector2(), target = new THREE.Vector2()
+    const originalTree = tree.geometry.attributes.position.array.slice()
+    const masks = canopyMask.children.map(mesh => ({mesh, original:mesh.geometry.attributes.position.array.slice()}))
+    tree.frustumCulled = false
+    masks.forEach(({mesh})=>mesh.frustumCulled=false)
+    function deform(){
+      const attr=tree.geometry.attributes.position, a=attr.array
+      for(let i=0;i<a.length;i+=3){
+        const h=THREE.MathUtils.clamp((originalTree[i+1]-FLOOR)/(STAR_Y-FLOOR),0,1), w=h*h
+        a[i]=originalTree[i]+bend.x*w*Math.cos(tree.rotation.y)
+        a[i+1]=originalTree[i+1]+bend.y*w
+        a[i+2]=originalTree[i+2]+bend.x*w*Math.sin(tree.rotation.y)
+      }
+      attr.needsUpdate=true
+      star.position.set(bend.x,STAR_Y+bend.y,0)
+      star.rotation.z=-bend.x*.23
+      for(const {mesh,original} of masks){
+        const p=mesh.geometry.attributes.position
+        for(let i=0;i<original.length;i+=3){
+          const h=THREE.MathUtils.clamp((original[i+1]+mesh.position.y-FLOOR)/(STAR_Y-FLOOR),0,1),w=h*h
+          p.array[i]=original[i]+bend.x*w
+          p.array[i+1]=original[i+1]+bend.y*w
+        }
+        p.needsUpdate=true
+      }
+    }
+    function spring(dt){
+      if(motion.matches){bend.copy(target);velocity.set(0,0)}
+      else for(let remaining=dt;remaining>0;){
+        const step=Math.min(remaining,1/120);remaining-=step
+        velocity.x+=((target.x-bend.x)*55-velocity.x*5.8)*step
+        velocity.y+=((target.y-bend.y)*55-velocity.y*5.8)*step
+        bend.addScaledVector(velocity,step)
+      }
+      deform()
+    }
     const bursts = []
     let frame
     let previous = 0
@@ -407,6 +444,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         tree.rotation.y = turning
         santa.root.visible = false
       }
+      spring(delta)
       for (let index = bursts.length - 1; index >= 0; index--) {
         const burst = bursts[index]
         burst.age += delta
@@ -446,19 +484,38 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       return gifts.children.indexOf(object)
     }
 
+    function treeHit(event){
+      const rect=element.getBoundingClientRect()
+      const x=(event.clientX-rect.left)/rect.width*2-1, y=1-(event.clientY-rect.top)/rect.height*2
+      const projected=new THREE.Vector3()
+      for(let i=0;i<=16;i++){
+        const h=i/16,w=h*h
+        projected.set(bend.x*w,FLOOR+(STAR_Y-FLOOR)*h+bend.y*w,0).project(camera)
+        const radius=(2.1*Math.pow(1-h,1.12)+.24)/axis
+        if(Math.abs(x-projected.x)<radius && Math.abs(y-projected.y)<.14)return true
+      }
+      return false
+    }
+    element.style.touchAction='none'
     function pointerDown(event) {
       if (event.button !== 0 || !event.isPrimary) return
-      dragging = { start: event.clientX, last: event.clientX, y: event.clientY }
+      const gift=checkGift(event), onTree=gift<0 && treeHit(event)
+      dragging = { start: event.clientX, last: event.clientX, y: event.clientY, onTree, gift }
+      if(onTree && !motion.matches){velocity.x+=(event.clientX<element.getBoundingClientRect().left+element.clientWidth/2?1:-1)*2.2;requestFrame()}
       element.setPointerCapture(event.pointerId)
     }
 
     function pointerMove(event) {
       if (!event.isPrimary) return
       if (!dragging) {
-        element.style.cursor = checkGift(event) >= 0 ? 'pointer' : ''
+        element.style.cursor = checkGift(event) >= 0 ? 'pointer' : treeHit(event)?'grab':''
         return
       }
-      turning += (event.clientX - dragging.last) * 0.009
+      if(dragging.onTree){
+        const units=2*axis/Math.max(1,element.clientWidth)
+        target.set(THREE.MathUtils.clamp((event.clientX-dragging.start)*units,-2.2,2.2),THREE.MathUtils.clamp(-(event.clientY-dragging.y)*units,-2.1,.35))
+        element.style.cursor='grabbing'
+      }else if(dragging.gift<0) turning += (event.clientX - dragging.last) * 0.009
       dragging.last = event.clientX
       requestFrame()
     }
@@ -469,6 +526,9 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
         && Math.hypot(event.clientX - dragging.start, event.clientY - dragging.y) < 7
         && checkGift(event) >= 0) giftAction.current(checkGift(event))
       dragging = null
+      target.set(0,0)
+      element.style.cursor=''
+      requestFrame()
     }
 
     function contextLost(event) {
@@ -495,6 +555,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
     element.addEventListener('pointermove', pointerMove)
     element.addEventListener('pointerup', pointerEnd)
     element.addEventListener('pointercancel', pointerEnd)
+    element.addEventListener('lostpointercapture', pointerEnd)
     renderer.domElement.addEventListener('webglcontextlost', contextLost)
     motion.addEventListener('change', requestFrame)
     resize()
@@ -508,6 +569,7 @@ export default function ChristmasScene({ fireworks, onGift, poster }) {
       element.removeEventListener('pointermove', pointerMove)
       element.removeEventListener('pointerup', pointerEnd)
       element.removeEventListener('pointercancel', pointerEnd)
+      element.removeEventListener('lostpointercapture', pointerEnd)
       renderer.domElement.removeEventListener('webglcontextlost', contextLost)
       motion.removeEventListener('change', requestFrame)
       launch.current = null
